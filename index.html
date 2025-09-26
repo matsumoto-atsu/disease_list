@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>疾患一覧 | クリックで3行解説</title>
+  <style>
+    :root { --fg:#0f172a; --sub:#475569; --bg:#f8fafc; --card:#ffffff; --line:#e2e8f0; --accent:#2563eb; }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%}
+    body{font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif; color:var(--fg); background:var(--bg)}
+    .wrap{max-width: 960px; margin: 24px auto; padding: 0 16px}
+    header{display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px}
+    h1{font-size: clamp(20px, 3vw, 28px); margin:0}
+    .muted{color:var(--sub); font-size:14px}
+    .tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+    input[type="search"]{flex:1; min-width: 240px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px}
+    .btn{border:1px solid var(--line); background:var(--card); padding:9px 12px; border-radius:10px; font-size:14px; cursor:pointer}
+    .btn.primary{background:var(--accent); color:#fff; border-color:transparent}
+    .list{display:grid; gap:10px; margin-top:16px}
+    details.item{border:1px solid var(--line); border-radius:12px; background:var(--card); overflow:hidden}
+    summary{list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; cursor:pointer; font-weight:600}
+    summary::-webkit-details-marker{display:none}
+    .caret{inline-size: 1em; block-size: 1em; display:inline-block; transform: rotate(0deg); transition: transform .2s ease}
+    details[open] .caret{transform: rotate(90deg)}
+    .desc{border-top:1px solid var(--line); padding:12px 16px; color:var(--fg)}
+    .desc ul{margin:0; padding-left: 1.2em}
+    .empty{padding:32px; text-align:center; color:var(--sub); border:1px dashed var(--line); border-radius:12px; background:#fff}
+    footer{margin:28px 0 40px; color:var(--sub); font-size:13px}
+    .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    select{padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px}
+    .help{font-size:13px; color:var(--sub); margin-top:8px}
+    .hidden{display:none}
+  </style>
+  <!--
+    使い方（GitHub Pages対応・1ファイル運用）
+    1) このファイルを index.html として保存
+    2) 下の DATA セクションをあなたの疾患一覧に書き換え
+       - name: 表示名
+       - lines: 3行の簡潔解説（配列）
+       ★3行以外でも動きますが、学習用には3行を推奨
+    3) GitHub にアップ→ Settings → Pages → Branch を main に設定で公開
+
+    💾 編集しやすさ
+    - ブラウザ上で「データをJSONで保存」→ダウンロード
+    - 「JSON読込」で置き換え可能（ローカルだけで完結）
+    - もちろん、この index.html をエディタで直接編集してもOK
+  -->
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>疾患一覧</h1>
+        <div class="muted">クリック/タップで3行解説を表示</div>
+      </div>
+      <div class="tools">
+        <button id="exportBtn" class="btn">データをJSONで保存</button>
+        <label class="btn" for="importInput">JSON読込</label>
+        <input id="importInput" type="file" accept="application/json" class="hidden" />
+      </div>
+    </header>
+
+    <div class="row">
+      <input id="q" type="search" placeholder="疾患名で検索…（例：アレルギー性結膜炎）" />
+      <select id="sortSel" aria-label="並び替え">
+        <option value="name_asc">名前順（A→Z）</option>
+        <option value="name_desc">名前順（Z→A）</option>
+      </select>
+      <button id="expandAll" class="btn">すべて開く</button>
+      <button id="collapseAll" class="btn">すべて閉じる</button>
+    </div>
+    <div class="help">※ 後で増減・修正する場合は、このページ上部のボタンでJSONを保存/読込できます。GitHubにアップし直せば共有完了。</div>
+
+    <div id="list" class="list" role="list"></div>
+
+    <div id="empty" class="empty" hidden>一致する疾患がありません。</div>
+
+    <footer>
+      <div>© あなたのプロジェクト — 静的サイト（GitHub Pages対応）</div>
+    </footer>
+  </div>
+
+  <script>
+    // =====================
+    // ▼▼ DATA（ここを書き換え）
+    // =====================
+    /**
+     * 形式:
+     * {
+     *   name: "疾患名",
+     *   lines: ["1行目", "2行目", "3行目"]
+     * }
+     */
+    let DATA = [
+      {
+        name: "アレルギー性結膜炎",
+        lines: [
+          "Ⅰ型アレルギーで結膜に炎症（痒み・充血・流涙）。",
+          "季節性（花粉）と通年性（ダニ・ハウスダスト）。",
+          "治療は抗ヒスタミン点眼＋重症例でステロイド短期。"
+        ]
+      },
+      {
+        name: "麦粒腫（ものもらい）",
+        lines: [
+          "まぶたの腺の急性化膿性炎症（多くは黄色ブドウ球菌）。",
+          "局所の発赤・腫脹・圧痛。時に膿点形成。",
+          "温罨法・抗菌薬。膿瘍化すれば切開排膿。"
+        ]
+      },
+      {
+        name: "涙嚢炎",
+        lines: [
+          "鼻涙管閉塞に続発する涙嚢の炎症。",
+          "流涙・眼脂・内眼角の腫脹・圧痛、圧出で膿。",
+          "急性期は抗菌薬、慢性期は涙嚢鼻腔吻合術など。"
+        ]
+      }
+    ];
+
+    // =====================
+    // ローカルストレージから復元（任意）
+    // =====================
+    const LS_KEY = "disease_data_v1";
+    try {
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved) DATA = JSON.parse(saved);
+    } catch (e) { console.warn(e); }
+
+    // =====================
+    // 描画ロジック
+    // =====================
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const qEl = document.getElementById('q');
+    const sortSel = document.getElementById('sortSel');
+
+    function normalize(str){ return (str||"").toString().trim().toLowerCase(); }
+
+    function render(items){
+      listEl.innerHTML = '';
+      if (!items.length){ emptyEl.hidden = false; return; }
+      emptyEl.hidden = true;
+
+      for (const item of items){
+        const det = document.createElement('details');
+        det.className = 'item';
+        det.setAttribute('role','listitem');
+
+        const sum = document.createElement('summary');
+        const title = document.createElement('span');
+        title.textContent = item.name;
+        const caret = document.createElement('span');
+        caret.className = 'caret';
+        caret.setAttribute('aria-hidden','true');
+        caret.textContent = '▶';
+
+        sum.append(title, caret);
+
+        const desc = document.createElement('div');
+        desc.className = 'desc';
+        const ul = document.createElement('ul');
+        (item.lines||[]).forEach(line => {
+          const li = document.createElement('li');
+          li.textContent = line;
+          ul.appendChild(li);
+        });
+        desc.appendChild(ul);
+
+        det.append(sum, desc);
+        listEl.appendChild(det);
+      }
+    }
+
+    function currentFiltered(){
+      const q = normalize(qEl.value);
+      const base = [...DATA];
+      const sorted = sortSel.value === 'name_desc'
+        ? base.sort((a,b)=>normalize(b.name).localeCompare(normalize(a.name)))
+        : base.sort((a,b)=>normalize(a.name).localeCompare(normalize(b.name)));
+      if (!q) return sorted;
+      return sorted.filter(x => normalize(x.name).includes(q));
+    }
+
+    function refresh(){ render(currentFiltered()); }
+
+    qEl.addEventListener('input', refresh);
+    sortSel.addEventListener('change', refresh);
+
+    document.getElementById('expandAll').addEventListener('click', ()=>{
+      listEl.querySelectorAll('details').forEach(d=> d.open = true);
+    });
+    document.getElementById('collapseAll').addEventListener('click', ()=>{
+      listEl.querySelectorAll('details').forEach(d=> d.open = false);
+    });
+
+    // 初回描画
+    refresh();
+
+    // =====================
+    // JSON エクスポート / インポート
+    // =====================
+    function downloadText(filename, text){
+      const blob = new Blob([text], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      try{
+        const json = JSON.stringify(DATA, null, 2);
+        downloadText('diseases.json', json);
+      }catch(e){ alert('エクスポートに失敗しました'); }
+    });
+
+    document.getElementById('importInput').addEventListener('change', async (ev)=>{
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try{
+        const text = await file.text();
+        const arr = JSON.parse(text);
+        if (!Array.isArray(arr)) throw new Error('配列ではありません');
+        // 簡易バリデーション
+        for (const it of arr){
+          if (typeof it.name !== 'string') throw new Error('name が文字列ではありません');
+          if (!Array.isArray(it.lines)) throw new Error('lines が配列ではありません');
+        }
+        DATA = arr;
+        localStorage.setItem(LS_KEY, JSON.stringify(DATA));
+        qEl.value = '';
+        refresh();
+        alert('読込完了：この端末のローカルに保存しました（公開するにはGitHubへアップしてね）');
+      }catch(e){
+        console.error(e);
+        alert('読込エラー: ' + e.message);
+      }finally{
+        ev.target.value = '';
+      }
+    });
+  </script>
+</body>
+</html>
